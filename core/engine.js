@@ -1,7 +1,7 @@
 // Motor de Kraken, sin dependencias de Node ni del navegador. El almacén (store) decide dónde se guarda:
 //   saveSession(s), putFile(sessionId, file, bytes), getFile(sessionId, file) -> bytes
 //   exportFinal(session, report) -> { ok, error? }   (carpeta de Drive en el servidor; compartir a mano en el móvil)
-import { KINDS, TARGETS, AUDIENCES, AGENTS, CRITICS, GOOD_ENOUGH, artistOf, reviewPrompt, improvePrompt, parseReview, average, fileType, kindOf } from './rules.js'
+import { KINDS, TARGETS, AUDIENCES, AGENTS, CRITICS, GOOD_ENOUGH, artistOf, reviewPrompt, improvePrompt, parseReview, parseText, average, fileType, kindOf } from './rules.js'
 
 export class KrakenError extends Error {
   constructor (status, message) { super(message); this.status = status }
@@ -44,12 +44,10 @@ export class Kraken {
   }
 
   // Comprueba lo que devuelve quien mejora la obra y lo deja en bytes.
-  async #improved (s, t, file, text) {
+  async #improved (s, t, file, text, manual) {
     if (s.kind === 'text' && typeof text === 'string') {
-      text = text.trim().replace(/^```\w*\n([\s\S]*)\n```$/, '$1').trim()
       const before = new TextDecoder().decode(await this.store.getFile(s.id, s.versions[t.version].file))
-      if (text.length < before.length * 0.4) throw new KrakenError(422, 'El texto parece incompleto: es mucho más corto que el anterior.')
-      return new TextEncoder().encode(text)
+      return new TextEncoder().encode(parseText(text, before, { strict: !manual }))
     }
     if (!file?.length || !KINDS[s.kind].types.includes(fileType(file))) throw new KrakenError(422, `Eso no sirve como ${KINDS[s.kind].label.toLowerCase()}. Formatos: ${KINDS[s.kind].types.join(', ')}.`)
     return file
@@ -131,7 +129,7 @@ export class Kraken {
   async complete (id, { lease, text, file, manual = false }) {
     const [s, t] = this.#find(id, lease)
     let review, bytes
-    try { if (t.kind === 'review') review = parseReview(text); else bytes = await this.#improved(s, t, file, text) } catch (e) {
+    try { if (t.kind === 'review') review = parseReview(text); else bytes = await this.#improved(s, t, file, text, manual) } catch (e) {
       if (!manual) { this.#fail(s, t, e.message); await this.#save(s) }
       throw new KrakenError(422, e.message)
     }
