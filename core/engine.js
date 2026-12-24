@@ -119,8 +119,10 @@ export class Kraken {
     if (t.state === 'failed') { s.status = 'failed'; s.error = `${AGENTS[t.agent].label}: ${t.error}` }
   }
 
-  async fail (id, { lease, error }) {
+  // release: no llegó a pedirse (sesión cerrada, límite de uso), así que no gasta intento.
+  async fail (id, { lease, error, release = false }) {
     const [s, t] = this.#find(id, lease)
+    if (release) t.attempts--
     this.#fail(s, t, error || 'Error sin detalle.'); await this.#save(s)
     return s
   }
