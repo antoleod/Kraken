@@ -3,11 +3,13 @@ import { connect, mimeOf } from './api.js'
 import { isNative, share } from './platform.js'
 import { filePicker } from './picker.js'
 import { Files, FORMAT, cover, excerpt, fileName } from './work.js'
-import { Field, miniField } from './field.js'
+import { miniField } from './field.js'
+import { currents } from './currents.js'
+import { demo } from './demo.js'
 import { statusLine, critics } from './state.js'
 import { sessionScreen } from './session.js'
 import { openPdf } from './pdf.js'
-import { root, h, btn, busy, header, ext } from './ui.js'
+import { root, h, btn, busy, header, ext, calm } from './ui.js'
 
 let api; let screen = null
 
@@ -24,10 +26,10 @@ async function listScreen () {
   const files = new Files(api.file); const box = { w: 132, h: 156 }
   const el = h('main', { class: 'page' }, header('Kraken'),
     h('div', { class: 'list-head' }, h('h2', {}, 'Tus obras'), h('a', { class: 'btn', href: '#/nueva' }, 'Traer una obra')),
-    h('ul', { class: 'shelf' }, list.map(s => {
+    h('ul', { class: 'shelf' }, list.map((s, i) => {
       const v = s.versions[s.best ?? s.versions.length - 1]; const thumb = h('span', { class: `thumb ${s.kind}` })
       thumbnail(thumb, box, s, v, files)
-      return h('li', {}, h('a', { href: `#/s/${s.id}`, class: s.status }, thumb, h('span', { class: 'shelf-text' }, h('strong', {}, s.name), h('span', { class: 'shelf-kind' }, KINDS[s.kind].label), h('span', {}, statusLine(s, api.mode)))))
+      return h('li', { style: `--i:${Math.min(i, 8)}` }, h('a', { 'data-id': s.id, href: `#/s/${s.id}`, class: s.status }, thumb, h('span', { class: 'shelf-text' }, h('strong', {}, s.name), h('span', { class: 'shelf-kind' }, KINDS[s.kind].label), h('span', {}, statusLine(s, api.mode)))))
     })))
   return { el, close: () => files.close() }
 }
@@ -45,13 +47,11 @@ async function thumbnail (el, box, s, v, files) {
 }
 
 function emptyScreen () {
-  const field = new Field()
-  const frame = h('a', { class: 'frame invite', href: '#/nueva' }, h('strong', {}, 'Trae tu primera obra'), h('span', {}, 'Una imagen, un cuento o un libro'))
-  const stage = h('div', { class: 'stage empty' }, field.el, frame)
-  const el = h('main', { class: 'page' }, header('Kraken'), stage,
-    h('p', { class: 'lead' }, `${critics} la puntúan y dicen qué cambiar. ${AGENTS.chatgpt.label} o tú hacéis la versión siguiente. Te quedas con la de mejor nota.`))
-  const ro = new ResizeObserver(() => field.draw({ work: { x: frame.offsetLeft, y: frame.offsetTop, w: frame.offsetWidth, h: frame.offsetHeight }, versions: [{ n: 0, scores: {} }], shown: 1, nodes: [], small: stage.clientWidth < 760 })); ro.observe(stage); ro.observe(frame)
-  return { el, close () { ro.disconnect() } }
+  const show = demo(); const again = () => show.restart(); addEventListener('kraken:quieto', again)
+  const el = h('main', { class: 'page home' }, header('Kraken'), show.el,
+    h('div', { class: 'welcome' }, h('p', { class: 'lead-text' }, `Trae una imagen, un cuento o un libro. ${critics} lo puntúan, ${AGENTS.chatgpt.label} o tú hacéis la versión siguiente y te quedas con la mejor.`),
+      h('a', { class: 'btn large', href: '#/nueva' }, 'Traer mi primera obra')))
+  return { el, ready: show.ready, close () { removeEventListener('kraken:quieto', again); show.close() } }
 }
 
 // ---------- obra nueva ----------
@@ -125,14 +125,19 @@ async function route () {
   }
   if (mine !== turn) return next.close()
   const first = !screen
-  screen?.close(); screen = next
-  root.replaceChildren(next.el); scrollTo(0, 0); next.ready?.()
+  // La obra viaja de la lista a su pantalla y vuelve; el resto se funde.
+  const old = screen; const thumb = id => root.querySelector(`[data-id="${CSS.escape(id)}"]`)?.classList.add('moving')
+  const swap = () => { old?.close(); screen = next; currents.scene(); root.replaceChildren(next.el); scrollTo(0, 0); next.ready?.(); if (old?.id && !next.id) thumb(old.id) }
+  if (first || calm() || !document.startViewTransition || document.hidden) swap()
+  else { if (next.id) thumb(next.id); const move = document.startViewTransition(swap); move.ready.catch(() => {}); move.finished.finally(() => root.querySelector('.moving')?.classList.remove('moving')); await move.updateCallbackDone; if (mine !== turn) return }
   document.title = a ? `${next.el.querySelector('h1').textContent} - Kraken` : 'Kraken'
   if (!first) next.el.querySelector('h1').focus({ preventScroll: true })
   if (a === 's' && what) next.panel?.(what)
 }
 // Soltar un archivo fuera del recuadro no debe sacar al navegador de la página.
 for (const t of ['dragover', 'drop']) addEventListener(t, e => e.preventDefault())
+addEventListener('kraken:quieto', currents.wake)
 addEventListener('hashchange', route)
+currents.start()
 route()
 if (!isNative && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})

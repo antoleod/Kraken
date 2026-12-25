@@ -1,7 +1,7 @@
 // Guarda la interfaz para abrir sin conexión. Primero la red: así siempre se ve la última versión. Nunca guarda la API.
 // Lo pesado (pdf.js y la letra de lectura) se guarda la primera vez que se usa.
-const CACHE = 'kraken-2'
-const SHELL = ['./', './app.js', './api.js', './local-store.js', './ui.js', './field.js', './state.js', './session.js', './panel.js', './picker.js', './work.js', './diff.js', './pdf.js', './platform.js', './style.css', './core/engine.js', './core/rules.js', './vendor/fonts/mona-sans.woff2', './icon.svg', './icon-192.png', './manifest.webmanifest']
+const CACHE = 'kraken-3'
+const SHELL = ['./', './app.js', './api.js', './local-store.js', './ui.js', './field.js', './currents.js', './demo.js', './state.js', './session.js', './panel.js', './picker.js', './work.js', './diff.js', './pdf.js', './platform.js', './style.css', './core/engine.js', './core/rules.js', './vendor/fonts/mona-sans.woff2', './icon.svg', './icon-192.png', './manifest.webmanifest']
 const api = new URL('api/', self.registration.scope).pathname
 
 self.addEventListener('install', e => {

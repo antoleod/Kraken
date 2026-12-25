@@ -4,10 +4,11 @@ import { report } from './core/engine.js'
 import { mimeOf } from './api.js'
 import { share } from './platform.js'
 import { Field } from './field.js'
+import { currents } from './currents.js'
 import { Files, describe, fileName, fill, viewer } from './work.js'
 import { agentState, statusLine } from './state.js'
 import { agentPanel } from './panel.js'
-import { h, btn, busy, header, num, signed, theVersion, versionName, safeName } from './ui.js'
+import { h, btn, busy, header, num, signed, theVersion, versionName, safeName, count } from './ui.js'
 
 export async function sessionScreen (api, id, save) {
   let s = await api.get(id)
@@ -34,6 +35,7 @@ export async function sessionScreen (api, id, save) {
     if (status.textContent !== line) status.textContent = line
     status.className = 'status ' + s.status
     if (filled !== v.file) {
+      frame.classList.toggle('settled', filled != null) // al entrar, la obra ya llega viajando desde la lista
       filled = v.file
       fill(frame, s, v, files).then(info => { if (closed || filled !== v.file) return; if (info.pages) top.querySelector('.sub').textContent = describe(s, info.pages); draw() })
     }
@@ -41,14 +43,18 @@ export async function sessionScreen (api, id, save) {
     for (const n of nodes) {
       const a = agentState(s, n.id, v.n, api.mode); const before = s.versions[v.n - 1]?.reviews[n.id]
       const key = JSON.stringify([a, v.n, before?.score]); if (n.key === key) continue
+      const fresh = n.key != null && n.version === v.n && !n.score && a.review; n.version = v.n
       n.key = key; n.state = a.state; n.score = a.review?.score ?? null
       n.el.className = `node ${['left', 'maker', 'right'][n.side + 1]} ${a.state}`
       const todo = n.id === 'autor' ? 'Corrige el libro' : n.side ? 'Pídele su nota' : s.kind === 'text' ? 'Pídele el texto' : 'Pídele el dibujo'
       const change = a.review && before ? a.review.score - before.score : null
+      const mark = h('b', {}, a.review ? num(a.review.score) : '')
       n.el.replaceChildren(h('span', { class: `who ${n.id}` }, AGENTS[n.id].label),
-        ...(a.review ? [h('span', { class: 'score' }, h('b', {}, num(a.review.score)), h('span', {}, '/10'), change != null && h('span', { class: 'delta', title: 'Respecto a la versión anterior' }, change ? signed(change) : 'igual'))]
+        ...(a.review ? [h('span', { class: 'score' }, mark, h('span', {}, '/10'), change != null && h('span', { class: 'delta', title: 'Respecto a la versión anterior' }, change ? signed(change) : 'igual'))]
           : a.state === 'turn' ? [h('span', { class: 'big' }, 'Te toca')] : a.state === 'auto' ? [h('span', { class: 'big' }, 'Trabajando…')] : []),
         h('span', { class: 'phrase' }, a.state === 'turn' ? todo : a.review ? cut(a.review.phrase) || 'Ver la crítica' : a.text ?? ''))
+      if (a.review) count(mark, before?.score ?? 0, a.review.score)
+      if (fresh) currents.pulse(n.id)
     }
     paintActions(); paintStrip(v); draw()
   }
@@ -114,9 +120,11 @@ export async function sessionScreen (api, id, save) {
     })
   }
   const ro = new ResizeObserver(draw)
+  const pad = () => (stage.clientWidth < 760 ? 26 : 34) + s.versions.length * 9
 
   function update (next) {
     if (JSON.stringify(next) === JSON.stringify(s)) return
+    if (next.versions.length > s.versions.length) currents.pulse(artistOf(s))
     if (next.versions.length !== s.versions.length || next.status !== s.status) pick = null
     s = next; el.style.setProperty('--n', s.versions.length); paint(); panel?.changed()
   }
@@ -136,7 +144,7 @@ export async function sessionScreen (api, id, save) {
   }
   return {
     el, id,
-    ready () { el.style.setProperty('--n', s.versions.length); paint(); for (const e of [stage, frame, ...nodes.map(n => n.el)]) ro.observe(e); poll() },
+    ready () { el.style.setProperty('--n', s.versions.length); paint(); for (const e of [stage, frame, ...nodes.map(n => n.el)]) ro.observe(e); currents.scene({ work: frame, nodes: () => nodes, pad }); poll() },
     panel (what) {
       if (panel?.agent === what) return
       if (panel) { const old = panel.agent; panel.close(); panel = null; if (!what) (nodes.find(n => n.id === old)?.el ?? frame).focus() }

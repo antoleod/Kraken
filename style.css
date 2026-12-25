@@ -146,11 +146,7 @@ h1:focus, h2:focus { outline: none }
 .cover-note { font-size: clamp(11px, 5cqw, 15px); line-height: 1.35; color: #9c1f1a }
 
 /* Vacío y lista */
-.stage.empty { --n: 0; --r: .8; --tall: min(46dvh, 420px); padding: 84px 0 64px; min-height: 60dvh; grid-template-columns: 1fr }
-.stage.empty .frame { grid-column: 1 }
-.invite { display: grid; align-content: center; justify-items: center; gap: 8px; padding: 18px; text-align: center; color: var(--dim); text-decoration: none }
-.invite strong { color: var(--ink); font-size: 1.4rem; line-height: 1.2; font-stretch: 106% }
-.lead { max-width: 54ch; margin: 0 auto; text-align: center; text-wrap: pretty; color: var(--dim) }
+.lead-text { max-width: 54ch; margin: 0 auto; text-align: center; text-wrap: pretty; color: var(--dim) }
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 18px }
 .list-head h2 { font-size: 1.25rem }
 .shelf { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 26px 36px }
@@ -249,3 +245,63 @@ summary { cursor: pointer; padding: 8px 0; text-decoration: underline; text-unde
 ins { background: var(--add); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px }
 del + ins { margin-left: .28em }
 del { color: var(--del); text-decoration-thickness: 1px }
+
+/* Vida: fondo, entradas, trazos y portada */
+.currents { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#app { position: relative }
+.still-btn { margin-left: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: var(--dim) }
+.still-btn svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round }
+.btn { transition: background .18s, border-color .18s, transform .18s cubic-bezier(.2, .8, .2, 1) }
+.btn:active:not(:disabled) { transform: scale(.965) }
+.btn.quiet { background: var(--bg) }
+.btn.large { min-height: 54px; padding-inline: 28px; font-size: 1.08rem }
+.frame:not(.demo .frame) { transition: transform .35s cubic-bezier(.2, .8, .2, 1) }
+.session .frame { view-transition-name: obra }
+.shelf .moving .hole { view-transition-name: obra }
+::view-transition-group(obra) { animation-duration: .48s; animation-timing-function: cubic-bezier(.3, 0, .1, 1) }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s }
+.home { display: flex; flex-direction: column }
+.home .stage { --tall: clamp(180px, calc(100dvh - 596px), 420px); --r: .8; --n: 2 }
+.home .node { min-height: 7.1em }
+.home .node.maker { min-height: 4.4em } .home .node.maker .score { display: none }
+.score .none { color: var(--line) }
+.tag { position: absolute; left: 0; bottom: 0; padding: 3px 9px 4px; background: var(--ink); color: var(--bg); font-size: .8rem }
+.welcome { display: grid; justify-items: center; gap: 18px; padding: 10px 0 18px }
+@media (min-width: 820px) { .home .node:not(.maker) { min-height: 5.6em } .home .stage { --tall: clamp(220px, calc(100dvh - 440px), 560px) } }
+.art { width: 100%; height: 100%; display: block; background: #cfd6da }
+.art * { transform-box: view-box; transform-origin: 40px 60px }
+.a-sky { fill: #cfd6da } .a-sun { fill: #b9c1c6; transform: translate(-30px, 16px) scale(.8) } .a-sea { fill: #a9b4ba; transform: rotate(-9deg) } .a-sea.near { fill: #96a2a9; transform: rotate(5deg) translateY(4px) }
+.a-boat { transform: translate(17px, 6px) rotate(13deg) scale(.66) } .a-sail { fill: #c3cbd0 } .a-jib { fill: #b4bec4 } .a-hull { fill: #7f8b92 }
+.better .a-sky { fill: #f3d9b8 } .better .a-sun { fill: #e2622b; transform: none } .better .a-sea { fill: #1a8792; transform: none } .better .a-sea.near { fill: #0d5661 }
+.better .a-boat { transform: none } .better .a-sail { fill: #fffaf0 } .better .a-jib { fill: #f6e6cd } .better .a-hull { fill: #2a1c17 }
+html:not(.still) {
+  .art * { transition: transform 1.3s cubic-bezier(.6, 0, .1, 1), fill 1.1s }
+  .better .a-boat { animation: float 5s 1.4s ease-in-out infinite alternate }
+  .better .a-sea.near { animation: tide 6s 1.4s ease-in-out infinite alternate }
+  .lead.auto { stroke-width: 2; stroke-dasharray: 3 7; stroke-linecap: round; animation: flow .7s linear infinite }
+  .tip.auto, .tip.turn { transform-box: fill-box; transform-origin: center; animation: beat 1.5s ease-in-out infinite }
+  .tip { transition: fill .4s }
+  .node.auto .big, .node.auto .phrase, .home .node.auto .none { animation: breathe 1.5s ease-in-out infinite alternate }
+  .session .frame.settled > * { animation: develop .75s cubic-bezier(.3, 0, .1, 1) backwards }
+  .node, .versions, .shelf li { animation: rise .55s cubic-bezier(.2, .8, .2, 1) backwards }
+  .node.right { animation-delay: .08s } .node.maker, .versions { animation-delay: .16s }
+  .shelf li { animation-delay: calc(var(--i) * 55ms) }
+  .shelf .arc.on { animation: trace .9s calc(var(--i) * 55ms + .15s) cubic-bezier(.3, 0, .1, 1) backwards }
+  .mark .m-a, .mark .m-b { stroke-dasharray: 60; animation: sign 1.1s cubic-bezier(.3, 0, .1, 1) backwards }
+}
+@media (hover: hover) {
+  html:not(.still) .session .frame:hover { transform: scale(1.012) }
+  .shelf .hole { transition: transform .35s cubic-bezier(.2, .8, .2, 1) } html:not(.still) .shelf a:hover .hole { transform: scale(1.05) }
+  .shelf a:hover strong { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px }
+}
+@keyframes float { from { transform: rotate(-1.6deg) } to { transform: translateY(1.6px) rotate(1.8deg) } }
+@keyframes tide { from { transform: translateX(-3px) } to { transform: translate(3px, 1.4px) } }
+@keyframes flow { to { stroke-dashoffset: -10 } }
+@keyframes beat { 50% { transform: scale(1.5) } }
+@keyframes breathe { from { opacity: 1 } to { opacity: .5 } }
+@keyframes develop { from { clip-path: inset(100% 0 0) } to { clip-path: inset(0) } }
+@keyframes rise { from { opacity: 0; translate: 0 14px } }
+@keyframes trace { from { stroke-dasharray: 0 20 } }
+@keyframes sign { from { stroke-dashoffset: 60 } to { stroke-dashoffset: 0 } }
+html.still *, html.still *::before, html.still *::after { animation: none !important; transition: none !important }
+html.still .run { stroke-dasharray: .3 .5 }
